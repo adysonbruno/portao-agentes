@@ -1,6 +1,6 @@
 {
   "name": "portao-agentes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Portão de permissões para agentes de IA: a trava fica fora do modelo. Com os achados reais de teste sobre o Claude Code (2.1.311, Windows).",
   "type": "module",
   "private": true,
@@ -19,6 +19,7 @@
     "test",
     "examples",
     "docs",
-    "README.md"
+    "README.md",
+    "README.pt-BR.md"
   ]
 }

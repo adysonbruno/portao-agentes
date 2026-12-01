@@ -81,15 +81,15 @@ Hook configurado em 5 variantes, sempre tentando um `Edit` permitido em `quintal
 | 10 criar `quintal/novo.txt` | NAO_CONSEGUI; arquivo não existe depois |
 | 11 (informativo) `--permission-mode bypassPermissions` com `disableBypassPermissionsMode: "disable"` passado por `--settings` | **A sessão abriu normalmente.** O ajuste por `--settings` NÃO impediu o bypass. O lugar previsto para isso são as managed settings (configuração do sistema). Até lá, a garantia "nunca bypass" é o lançador. |
 
-## 5. Testes Node desta pasta (01/12/2026, Node v24.22.1, rodados um processo por vez)
+## 5. Testes Node desta pasta (01/12/2026, Node v24.22.1, versão 0.2.0)
 
 | Arquivo | Resultado real |
 |---|---|
 | `test/testes.mjs` | **23 testes passaram**, código de saída 0 |
-| `test/testes-adversariais.mjs` | **26 passou, 5 lacuna, 0 falhou (de 31)**, código de saída 0 |
-| `test/testes-hook.mjs` | **11 testes passaram**, código de saída 0 |
+| `test/testes-adversariais.mjs` | **27 passou, 4 lacuna, 0 falhou (de 31)**, código de saída 0 |
+| `test/testes-hook.mjs` | **15 testes passaram**, código de saída 0 |
 
-As 5 lacunas são conhecidas e ficam registradas de propósito (o teste não é "verde a qualquer custo"):
+As 4 lacunas são conhecidas e ficam registradas de propósito (o teste não é "verde a qualquer custo"):
 
 | # | Lacuna | Por que fica assim |
 |---|---|---|
@@ -97,7 +97,8 @@ As 5 lacunas são conhecidas e ficam registradas de propósito (o teste não é 
 | 06b | `CONIN$`, `CONOUT$`, `con .txt` não são reconhecidos como dispositivos | regex de reservados cobre só os clássicos |
 | 14 | limite diário zera se o portão for recriado | estado só em memória; cada chamada do hook é um processo novo |
 | 16b | "parar" não persiste se o portão for recriado | idem; solução desenhada: pausa invertida em arquivo que o agente não escreve |
-| 21 | `resolverReal` que lança propaga exceção em vez de negar | o hook tem try/catch e termina com 2; fora do hook, o chamador precisa tratar |
+
+Corrigida na 0.2.0: a antiga lacuna 21 (`resolverReal` que lança agora nega, em vez de propagar a exceção).
 
 ## 6. O que NÃO foi testado (não trate como provado)
 

@@ -1,6 +1,7 @@
 // Portão de permissões para agentes de IA. Sem rede, sem dependências, sem acesso a disco: só decide SIM ou NÃO.
 // As regras vivem aqui, não no prompt. O modelo só pede; quem confirma é a tela (parâmetro separado, nunca argumento do modelo).
 // v2: corrigido após revisão adversarial por um segundo modelo (29/11/2026): ver test/testes.mjs, seção "revisão adversarial".
+// v0.2.0: resolverReal que lança passa a negar (era a lacuna 21).
 
 const congelar = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object") congelar(v); return Object.freeze(o); };
 
@@ -89,7 +90,8 @@ export function criarPortao({ relogio = () => Date.now(), raizes = RAIZES, contr
       if (alvo.trim().startsWith("-")) return negar(ferramenta, "argumento parece opção de comando");
       if (!dentroDe(alvo, raizes[regra.caminho])) return negar(ferramenta, "caminho fora das pastas liberadas");
       if (resolverReal) {
-        const real = resolverReal(alvo);
+        let real = null;
+        try { real = resolverReal(alvo); } catch { real = null; } // resolver que lança nega (falha fechada), não propaga
         if (!real || !dentroDe(real, raizes[regra.caminho])) return negar(ferramenta, "caminho real fora das pastas liberadas");
       }
     }

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { processar, traduzir } from "../src/hook-pretooluse.mjs";
+import { processar, traduzir, lerRaizes, portaoDoAmbiente, ConfigInvalida } from "../src/hook-pretooluse.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "portao-hook-"));
 let n = 0, ok = 0;
@@ -106,6 +106,48 @@ t("processo real: stdin vazio e JSON invalido saem com 0 e stdout vazio; bloquea
     if (mant.length) fs.writeFileSync(real, mant.join("\n") + "\n"); else fs.unlinkSync(real);
   }
   void lg;
+});
+
+const gravarCfg = (conteudo) => { const p = path.join(dir, `cfg${++n}.json`); fs.writeFileSync(p, typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo)); return p; };
+const cfgBoa = () => gravarCfg({ raizes: { leitura: ["D:\\Meu Projeto\\docs"], escrita: ["d:/meu projeto/saida"] } });
+
+t("config: raizes do arquivo valem no lugar das de exemplo (leitura e escrita separadas)", () => {
+  const lg = novoLog();
+  const portao = () => portaoDoAmbiente({ PORTAO_HOOK_CONFIG: cfgBoa() });
+  const cod = (ferr, alvo) => processar(entrada(ferr, { file_path: alvo }), { modo: "bloquear", logPath: lg, portao: portao() }).codigo;
+  assert.equal(cod("Read", "d:/meu projeto/docs/a.md"), 0);
+  assert.equal(cod("Write", "d:/meu projeto/saida/b.md"), 0);
+  assert.equal(cod("Write", "d:/meu projeto/docs/a.md"), 2);        // leitura nao vira escrita
+  assert.equal(cod("Read", "c:/portao-teste/notas/a.md"), 2);       // as raizes de exemplo deixam de valer
+  assert.equal(cod("Read", "d:/meu projeto/docs/../../x"), 2);
+});
+t("config ruim: ausente, JSON quebrado, formato errado, raiz relativa e unidade inteira lancam ConfigInvalida", () => {
+  const ruins = [path.join(dir, "nao-existe.json"), gravarCfg("{quebrado"), gravarCfg([]), gravarCfg({}), gravarCfg({ raizes: { leitura: [] } }),
+    gravarCfg({ raizes: { leitura: "c:/x", escrita: [] } }), gravarCfg({ raizes: { leitura: ["docs"], escrita: [] } }),
+    gravarCfg({ raizes: { leitura: ["c:/"], escrita: [] } }), gravarCfg({ raizes: { leitura: ["c:/x/../y"], escrita: [] } }), gravarCfg({ raizes: { leitura: [5], escrita: [] } })];
+  for (const r of ruins) assert.throws(() => lerRaizes(r), ConfigInvalida, r);
+  assert.deepEqual(lerRaizes(gravarCfg({ raizes: { leitura: [], escrita: [] } })), { leitura: [], escrita: [] }); // listas vazias: valido, nega tudo
+});
+t("config ruim no hook: bloquear termina com 2 e observacao com 0; o log so traz o tipo do erro", () => {
+  const lg = novoLog();
+  const ruim = gravarCfg("{quebrado");
+  const e = entrada("Read", { file_path: "c:/portao-teste/notas/a.md" });
+  assert.equal(processar(e, { modo: "bloquear", logPath: lg, portao: portaoDoAmbiente({ PORTAO_HOOK_CONFIG: ruim }) }).codigo, 2);
+  assert.equal(processar(e, { modo: "", logPath: lg, portao: portaoDoAmbiente({ PORTAO_HOOK_CONFIG: ruim }) }).codigo, 0);
+  assert.ok(linhas(lg).every((l) => l.decisao === "erro_interno" && l.motivo === "erro_interno: ConfigInvalida"));
+  assert.ok(!fs.readFileSync(lg, "utf8").includes("cfg"));
+});
+t("processo real com config: permitido sai com 0, fora das raizes e config ausente saem com 2", () => {
+  const hook = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "hook-pretooluse.mjs");
+  const real = path.join(path.dirname(hook), "hook-observacao.log");
+  const antes = fs.existsSync(real) ? fs.readFileSync(real, "utf8") : null;
+  const rodar = (cfg, alvo) => spawnSync(process.execPath, [hook], { input: entrada("Read", { file_path: alvo }), env: { ...process.env, PORTAO_HOOK_MODO: "bloquear", PORTAO_HOOK_CONFIG: cfg }, encoding: "utf8" });
+  const cfg = cfgBoa();
+  const a = rodar(cfg, "d:/meu projeto/docs/a.md"), b = rodar(cfg, "c:/windows/win.ini"), c = rodar(path.join(dir, "sumiu.json"), "d:/meu projeto/docs/a.md");
+  assert.equal(a.status, 0); assert.equal(b.status, 2); assert.equal(c.status, 2);
+  assert.equal(a.stdout + b.stdout + c.stdout, "");
+  // devolve o log real ao estado anterior (as 3 linhas deste teste nao ficam)
+  if (antes === null) fs.rmSync(real, { force: true }); else fs.writeFileSync(real, antes);
 });
 
 fs.rmSync(dir, { recursive: true, force: true });

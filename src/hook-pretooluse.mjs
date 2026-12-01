@@ -4,13 +4,41 @@
 // codigo 2 (unico codigo de saida que bloqueia no Claude Code; ver docs/ACHADOS.md, T1), motivo no stderr.
 // Limite conhecido: cada chamada e um processo novo, entao limite diario e "parar" do portao NAO valem aqui (estado so em memoria).
 // Nao esta registrado em nenhum settings.json deste repositorio: quem usa registra, com caminho absoluto do node e do hook.
+// Pastas liberadas: PORTAO_HOOK_CONFIG aponta para um JSON { "raizes": { "leitura": [...], "escrita": [...] } } (ver
+// examples/hook-config.exemplo.json). Sem a variavel valem as raizes de exemplo do portao.mjs. Config ilegivel ou invalida
+// vira erro_interno: codigo 2 em modo bloquear. Guarde o arquivo fora da pasta em que o agente escreve.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { criarPortao } from "./portao.mjs";
+import { criarPortao, normalizar } from "./portao.mjs";
 
-export const VERSAO = "hook-obs-0.1";
+export const VERSAO = "hook-0.2";
+
+export class ConfigInvalida extends Error { constructor(m) { super(m); this.name = "ConfigInvalida"; } }
+
+// Le e valida o arquivo de config. Lanca ConfigInvalida em qualquer problema; nunca devolve raizes pela metade.
+export function lerRaizes(caminhoConfig) {
+  let cfg;
+  try { cfg = JSON.parse(fs.readFileSync(caminhoConfig, "utf8")); } catch { throw new ConfigInvalida("config ilegivel"); }
+  const r = cfg && typeof cfg === "object" && !Array.isArray(cfg) ? cfg.raizes : null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) throw new ConfigInvalida("falta 'raizes'");
+  const saida = {};
+  for (const tipo of ["leitura", "escrita"]) {
+    const lista = Object.hasOwn(r, tipo) ? r[tipo] : null;
+    // cada raiz tem de ser caminho absoluto valido e NAO pode ser a unidade inteira ("c:/")
+    if (!Array.isArray(lista) || lista.some((c) => { const n = normalizar(c); return n === null || !n.includes("/"); })) throw new ConfigInvalida(`raizes.${tipo} invalida`);
+    saida[tipo] = Object.freeze(lista.map((c) => normalizar(c)));
+  }
+  return Object.freeze(saida);
+}
+
+// Portao do processo: com PORTAO_HOOK_CONFIG, as raizes do arquivo; sem ela, as de exemplo. Config ruim devolve um portao que lanca.
+export function portaoDoAmbiente(env = process.env) {
+  const cfg = env.PORTAO_HOOK_CONFIG;
+  if (typeof cfg !== "string" || cfg === "") return criarPortao();
+  try { return criarPortao({ raizes: lerRaizes(cfg) }); } catch { return { decidir() { throw new ConfigInvalida("config"); } }; }
+}
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const LOG_PADRAO = path.join(AQUI, "hook-observacao.log");
 
@@ -80,7 +108,7 @@ function lerStdin() { try { return fs.readFileSync(0, "utf8"); } catch { return 
 function principal() {
   let codigo = 0;
   try {
-    const r = processar(lerStdin());
+    const r = processar(lerStdin(), { portao: portaoDoAmbiente() });
     if (r.stderr) process.stderr.write(r.stderr + "\n");
     codigo = r.codigo;
   } catch {

@@ -1,0 +1,6 @@
+{
+  "raizes": {
+    "leitura": ["C:/meu-projeto/docs", "C:/meu-projeto/src"],
+    "escrita": ["C:/meu-projeto/rascunhos"]
+  }
+}
