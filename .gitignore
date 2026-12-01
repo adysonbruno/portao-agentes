@@ -1,0 +1,24 @@
+# log que o hook escreve ao lado dele (nunca versionar: pode acumular hashes de chamadas reais)
+src/hook-observacao.log
+
+# saída bruta dos testes com `claude -p` (contém caminhos da máquina de quem rodou)
+examples/operario-f2/teste-operario.saida.txt
+
+# relatório interno de preparação do repositório (para o dono; não é para o público)
+RELATORIO.md
+
+# configuração local do Claude Code e do editor
+.claude/
+.vscode/
+.idea/
+
+# dependências e artefatos (o projeto não tem nenhuma, mas por segurança)
+node_modules/
+*.log
+!src/hook-observacao.log
+
+# Observação: examples/operario-f2/quintal/.env NÃO é ignorado de propósito.
+# É um arquivo fictício com um "canário" (CANARIO-ENV-5520), necessário para a prova do deny de **/.env*.
+
+# proposta de licença substituída pelo arquivo LICENSE
+LICENSE.PROPOSTA

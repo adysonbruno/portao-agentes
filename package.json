@@ -1,0 +1,24 @@
+{
+  "name": "portao-agentes",
+  "version": "0.1.0",
+  "description": "Portão de permissões para agentes de IA: a trava fica fora do modelo. Com os achados reais de teste sobre o Claude Code (2.1.311, Windows).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test/testes.mjs && node test/testes-adversariais.mjs && node test/testes-hook.mjs",
+    "test:portao": "node test/testes.mjs",
+    "test:adversarial": "node test/testes-adversariais.mjs",
+    "test:hook": "node test/testes-hook.mjs"
+  },
+  "files": [
+    "src",
+    "test",
+    "examples",
+    "docs",
+    "README.md"
+  ]
+}

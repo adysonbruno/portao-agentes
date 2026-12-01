@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(~/privado/**)",
+      "Read(~/.claude/.credentials*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/AppData/Roaming/GitHub CLI/**)",
+      "Read(~/AppData/Roaming/gcloud/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(**/.env*)",
+      "Read(./negado/**)",
+      "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Agent"
+    ]
+  }
+}
