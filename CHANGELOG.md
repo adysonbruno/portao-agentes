@@ -2,6 +2,11 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Gate: recognize `CONIN$`, `CONOUT$`, reserved names with spaces before the extension (e.g. `con .txt`), and superscript `COM¹`–`COM³`/`LPT¹`–`LPT³` device names (#2).
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

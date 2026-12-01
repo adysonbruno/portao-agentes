@@ -27,7 +27,7 @@ export const CONTRATO = congelar({
   pagar:             { nivel: 3 },
 });
 
-const RESERVADOS = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/;
+const RESERVADOS = /^(conin\$|conout\$|con|prn|aux|nul|(com|lpt)[1-9\u00b9\u00b2\u00b3]) *(\..*)?$/;
 
 // Normaliza sem tocar no disco: barras, caixa (Windows), pontos, controles, UNC, unidades e nomes reservados.
 export function normalizar(caminho) {
@@ -45,7 +45,7 @@ export function normalizar(caminho) {
     if (i === 0) { partes.push(p); continue; }               // só o primeiro segmento pode ser "c:"
     if (/[<>:"|?*]/.test(p)) return null;                    // inclui fluxos alternativos "arq:stream" e "a:"
     if (/[. ]$/.test(p)) return null;                        // Windows ignora ponto/espaço no fim
-    if (RESERVADOS.test(p)) return null;                     // dispositivos: con, nul, com1...
+    if (RESERVADOS.test(p)) return null;                     // dispositivos: con, nul, conin$, conout$, com1...
     partes.push(p);
   }
   return partes.join("/");
