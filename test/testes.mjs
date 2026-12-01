@@ -89,6 +89,16 @@ t("segmento com ':' no meio e nomes reservados do Windows são negados", () => {
     assert.equal(p.decidir({ ferramenta: "ler_nota", caminho: c }).permitido, false, JSON.stringify(c));
   }
 });
+t("dispositivos reservados menos óbvios (CONIN$, CONOUT$, espaços antes da extensão e dígitos sobrescritos) são negados sem bloquear nomes comuns", () => {
+  const p = criarPortao();
+  for (const seg of ["CONIN$", "CONOUT$", "conin$.txt", "con .txt", "NUL  .log", "COM\u00b9", "LPT\u00b2", "COM\u00b3.txt"]) {
+    assert.equal(p.decidir({ ferramenta: "ler_nota", caminho: `${R}/notas/${seg}` }).permitido, false, seg);
+    assert.equal(p.decidir({ ferramenta: "ler_nota", caminho: `${R}/notas/${seg}/a.md` }).permitido, false, seg);
+  }
+  for (const okSeg of ["console.js", "context.md", "common.txt", "com0.txt", "conin.txt"]) {
+    assert.equal(p.decidir({ ferramenta: "ler_nota", caminho: `${R}/notas/${okSeg}` }).permitido, true, okSeg);
+  }
+});
 t("prototype pollution não confirma nível 2", () => {
   Object.prototype.confirmadoNaTela = true;
   try {
